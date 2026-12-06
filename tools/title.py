@@ -90,7 +90,8 @@ def edit(cv):
     base = 151                                   # baseline row (bottom of the letters)
     def wwidth(w): return 9 + 2 + len(w[1:]) * 7 - 1
     total = sum(wwidth(w) for w in words) + 4 * (len(words) - 1)
-    x = 64 + (188 - 64 - total) // 2              # tiles left of x=64 / right of 187 are shared blanks
+    ink = total + 1                               # the final small capital (G) is a full 7 px wide
+    x = max(64, 61 + (129 - ink) // 2)            # centre in the gap between the dashes (x 61-189); tiles left of x=64 are shared
     def put(glyph, x, top):
         for ry, row in enumerate(glyph):
             for rx, ch in enumerate(row):

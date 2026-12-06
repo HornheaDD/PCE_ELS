@@ -18,13 +18,13 @@ SECONDS = 10                        # shown this long unless I / II / RUN is pre
 
 # (BAT row, colour 1-3, text[, first column, last column]): each text line is two BAT rows (16 px); the screen is
 # 28 rows (224 px). Text is centred between the columns (default: the whole 32-column screen).
-RIGHT = (13, 31)                         # text column beside the picture (BAT columns 0-12)
+RIGHT = (13, 30)                         # text column beside the picture (BAT columns 0-12); col 31 kept free for CRT overscan
 LINES = [
     (4,  1, 'This is an') + RIGHT,
     (6,  1, 'AI-assisted fan') + RIGHT,
     (8,  1, 'translation,') + RIGHT,
-    (10, 1, 'released for free.') + RIGHT,
-    (13, 2, 'Do not pay for it.') + RIGHT,
+    (10, 1, 'free of charge.') + RIGHT,
+    (13, 2, 'Never pay for it.') + RIGHT,
     (20, 1, 'For more info visit:'),
     (22, 3, 'github.com/HornheaDD/PCE_ELS'),
 ]
