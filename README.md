@@ -6,6 +6,14 @@ An English fan translation of **超時空要塞マクロス 永遠のラヴソ�
 > **Status: work in progress — no public release yet.** Everything is translated, including subtitles
 > for the voiced cutscenes; playtesting is ongoing. See [TODO.md](TODO.md).
 
+## Screenshots
+
+| Original | English |
+|---|---|
+| ![Original Japanese title screen](screens/readme_title_original.png) | ![English title screen](screens/readme_title_english.png) |
+
+![Cutscene with English subtitles](screens/readme_cutscene.png)
+
 ## What's translated
 
 | Part | Status |
