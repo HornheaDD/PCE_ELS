@@ -18,7 +18,7 @@ RES = 0x1000 - 0x4000
 LOADTAB = RES + 0x5481
 # extra lines printed with the game's own print routine on the intro program's text screen (8x8 caps font,
 # BAT row, text; [brackets] = BG palette 13, palette 14 recoloured with the reds of palette 0)
-VERSION = '1.0'
+VERSION = '1.0B'
 TITLE_TEXT = [(26, 'AI-ASSISTED TRANSLATION'), (27, 'V%s  [HORNHEADD]  2026' % VERSION)]
 TITLE_PAL = 0x9F000                 # data bank $7D of the intro program: palette 0 (last fade step) at +$1855,
                                     # palettes 14/15 at +$1C75
