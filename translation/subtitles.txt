@@ -62,8 +62,11 @@
 19.92 20.84 | 注意してください | Be careful.
 
 [scene 37 track 22]
-5.63 12.18 | 私の部下が全滅。あのマイクロンはプロトカルチャーとでも言うのか。試してやる。 | My entire unit, wiped out? / Is that Micronian some kind of Protoculture? / I'll put him to the test.
-18.66 24.02 | 地球も前の戦争でボロボロになったけど、やっと治ってきたのね。 | Earth was left in ruins in the last war, / but it's starting to recover.
+1.74 3.32 | 私の部下が全滅。 | My entire unit, wiped out?
+4.66 7.92 | あのマイクロンはプロトカルチャーとでも言うのか。 | Is that Micronian some kind of Protoculture?
+10.84 12.20 | よし、試してやる。 | I'll put him to the test.
+16.82 21.06 | 地球も前の戦争でボロボロになったけど、 | Earth was left in ruins in the last war,
+22.26 24.04 | やっと治ってきたのね。 | but it's starting to recover.
 25.20 25.78 | そうだな。 | Yeah.
 29.20 34.64 | ラビット2よりホーンドリーダーへ。6時の方向に反応。IFFはレッド。 | Rabbit 2 to Horned Leader. Contact at six o'clock. / IFF is red.
 35.06 38.12 | ホーンドリーダー了解。これより迎撃する。 | Roger, Horned Leader. Moving to intercept.
@@ -113,6 +116,7 @@
 35.88 38.04 | うーん暇だからいいか | Hmm... I've got time, so sure.
 40.32 45.80 | 今度こそマイクローンの基地を制圧し歌を手に入れるのだ | This time we take the Micronian base and seize the song!
 46.40 49.82 | 第3第5第6戦隊出撃 | 3rd, 5th and 6th squadrons, launch!
+81.75 83.65 | こんな食べ物もあるのか | They even have food like this?
 87.73 90.71 | さっき耳にしてたのは何通信機 | What were you listening to? A radio?
 90.71 94.51 | これウォークディスクだよ聞く | Oh, this? It's a music player. Want to listen?
 96.29 97.09 | 何これは | What... what is this?!
@@ -129,6 +133,7 @@
 8.56 9.78 | 全機突入 | All units, charge!
 13.19 15.79 | マイクローンを生かして返すな | Don't let a single Micronian get away!
 16.93 18.25 | おいでなスタナ | Here they come.
+20.96 22.36 | こんなにいっぱい | There are so many!
 22.90 23.70 | やだ | Oh no!
 23.70 27.09 | なんとかなんだいの | Can't you do something?
 29.10 30.82 | なるわけないだろう | Of course I can't!
@@ -140,11 +145,14 @@
 9.01 10.27 | よしやってみろ | Very well. Try it.
 10.27 10.89 | そう | I see...
 19.86 21.82 | 結局何もなかった | So there was nothing after all.
+37.35 38.60 | 文化…か | Culture... huh.
 
 [scene 43 track 28]
 3.86 5.92 | 俺たちが戦って何になるんだ | What good does it do for us to fight?
 6.42 8.04 | やめろ、ミスティ | Stop it, Misty!
 10.39 13.56 | なぜだ、なぜ私は逃げ出した | Why... Why did I run away?
+18.02 19.20 | くっ | Damn!
+20.12 21.60 | ゼントラン！ | Zentran!
 23.19 24.49 | この被弾した霧は | With this damaged fighter...
 26.06 28.90 | さよなら霧は、もう会えないわね | Goodbye, Kiryu. We'll never meet again.
 
@@ -153,6 +161,7 @@
 7.84 9.10 | プロトカルチャー | Protoculture...
 9.58 15.12 | 我々の最優先命令はプロトカルチャーへの関与を禁止しています | Our highest orders forbid any contact with the Protoculture.
 15.64 17.96 | 一時この惑星から撤退します | We will withdraw from this planet for now.
+20.16 20.86 | 撤退？ | Withdraw?
 21.72 27.84 | あなたの間には我々の撤退準備が終了するまでの桜任務を命じます | Your ship will guard our rear / until our withdrawal is ready.
 29.18 30.64 | 総員に告げる | Attention, all hands.
 31.42 33.00 | これは総力戦である | This is an all-out battle.
@@ -309,6 +318,7 @@
 27.44 30.56 | 敵艦隊接近全中隊出撃 | Enemy fleet approaching! All squadrons, launch!
 32.62 34.00 | これが最後だ | This is the last one.
 34.63 36.39 | 本土中隊出撃 | Horned squad, launch!
+44.08 46.16 | ミンメイアタック発動 | Launch the Minmay Attack!
 
 [scene 61 track 45]
 20.82 21.40 | ギリュウ | Kiryu...
