@@ -3,8 +3,9 @@
 An English fan translation of **超時空要塞マクロス 永遠のラヴソング**
 (*Choujikuu Yousai Macross – Eien no Love Song*, NCS / Masaya, 1992) for the PC Engine Super CD-ROM².
 
-> **Status: work in progress — no public release yet.** Everything is translated, including subtitles
-> for the voiced cutscenes; playtesting is ongoing. See [TODO.md](TODO.md).
+> **Version 1.0 is out: [download the patch](https://github.com/HornheaDD/PCE_ELS/releases/latest).** Everything is
+> translated, including subtitles for the voiced cutscenes. The later missions have not been fully playtested yet;
+> please report problems in the [issues](https://github.com/HornheaDD/PCE_ELS/issues). See also [TODO.md](TODO.md).
 
 ## Screenshots
 
@@ -26,12 +27,12 @@ An English fan translation of **超時空要塞マクロス 永遠のラヴソ�
 | Title-screen logo ("Super Dimension Fortress" / "Eternal Love Song") | ✅ done |
 | Attract-mode character / voice-actor cards | ✅ done |
 | Staff credits (ending) | ✅ done |
-| Voiced cutscenes (intro + all 29 pre-mission scenes) — English subtitles | ✅ done (playtesting) |
+| Voiced cutscenes (intro + all 29 pre-mission scenes) — English subtitles | ✅ done |
 
 Some staff-name romanizations are best guesses; corrections are welcome
 (see `translation/credits.txt`).
 
-## Applying the patch (once released)
+## Applying the patch
 
 You need the original Japanese disc image, verified against Redump / No-Intro:
 
@@ -39,7 +40,7 @@ You need the original Japanese disc image, verified against Redump / No-Intro:
 - single 2352-byte-sector image, MD5 `464b680b2d4d3a9774069c228dc88f1e`
 
 Apply the `.xdelta` to the `.iso` with xdelta3 (or Delta Patcher), then use the `.cue` from the release
-(it points at the patched `.iso`). Tested in **ares**.
+(it points at the patched `.iso`). Tested in **ares**, and partly on **MiSTer**.
 
 ## Building from source
 
