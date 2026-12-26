@@ -24,7 +24,8 @@ TITLE_PAL = 0x9F000                 # data bank $7D of the intro program: palett
                                     # palettes 14/15 at +$1C75
 ENG_SECTOR = 0x894                 # first free sector at the end of the data track (0x44A000)
 END_SECTOR = 2346
-FPS = 59.94
+FPS = 60                           # clock units per second: the engine takes them from the CD position
+LEAD = 0.05                        # seconds
 MAXW = 28                          # characters per line (224 px, inside the picture width)
 SCENE_MAX = 0x9A00 - 0x9000        # scene block must not reach the sprite-table buffer / text bitmap
 FIRST_READ = {30: 0x5B}            # offset of the JSR $E009 that loads the engine (scene programs: 0x27)
@@ -106,9 +107,12 @@ def load(path=os.path.join(ROOT, 'translation', 'subtitles.txt'), widths={}):
             for c in chunks:
                 n = sum(len(x) for x in c); t1 = t0 + (b - a) * n / total
                 subs.append([t0, t1, c]); t0 = t1
-        # display times: at least 1.2 s + reading time, linger 0.6 s, never into the next line
+        # display times: from LEAD before the voice (drawing the text takes a few frames) to 0.3 s after it; at least
+        # 1.0 s + reading time, never into the next line
         for i, s in enumerate(subs):
-            want = max(s[1] + 0.6, s[0] + 1.2 + 0.035 * sum(len(x) for x in s[2]))
+            s[0] = max(0.05, s[0] - LEAD)
+        for i, s in enumerate(subs):
+            want = max(s[1] + 0.3, s[0] + 1.0 + 0.035 * sum(len(x) for x in s[2]))
             nxt = subs[i + 1][0] - 0.05 if i + 1 < len(subs) else 1e9
             s[1] = min(want, nxt)
             if s[1] <= s[0]: raise SystemExit('subtitle overlaps: %r' % s)
@@ -133,6 +137,7 @@ def layout(lines, k=8):
 
 
 MARGIN = 4.0
+PLAY_DELAY = 1.25                   # seconds from CD_PLAY to the start of the track (measured in ares)
 DROPPED = []
 
 
@@ -140,6 +145,7 @@ def free_at(v, a, b):
     """blocks usable for a card shown a..b seconds: fixed list, or the intersection of a timeline's free
     lists within the margin (timeline = [[t, [blocks]], ...] measured from snapshots)"""
     if isinstance(v, list): return list(v)
+    a += PLAY_DELAY; b += PLAY_DELAY         # card times count from the start of the voice, the snapshots from CD_PLAY
     sets = [set(fb) for t, fb in v['timeline'] if a - MARGIN <= t <= b + MARGIN]
     if not sets: return []
     rank = v.get('rank', {})                 # blocks the game never / rarely changes first
@@ -171,7 +177,9 @@ def scene_block(sc, msf, v):
             if c not in blocks: blocks.append(c)
     if len(blocks) > 60: raise SystemExit('too many subtitle blocks')
     hdr = bytearray(msf) + bytes([len(kept)]) + b'\0\0'
-    for c in [0] + list(blocks):           # entry 0 unused (columns without text keep the game's sprite)
+    trk = sc['track']                      # entry 0 is no block (columns without text keep the game's sprite)
+    hdr += bytes([trk // 10 << 4 | trk % 10, 0, 0, 0])
+    for c in blocks:
         a = c * 64; hdr += bytes([a & 0xFF, a >> 8, (a >> 5) & 0xFF, a >> 13])
     ev_addr = 0x9000 + len(hdr)
     events = bytearray(); cmds = bytearray()
@@ -236,6 +244,12 @@ def apply(d, orig):
         # stubLoad has loaded the engine (the intro's first instruction is JSR $9FEE, which waits).
         for m in list(re.finditer(rb'\x20\x7b\xe0', bytes(prog[:0x2000]))):
             prog[m.start():m.start() + 3] = b'\x20\xf2\x5f'; nv += 1   # JSR wrap2 (engine does the vsync wait)
+        assert not re.search(rb'(\x85\xcd|\x8d\xd9\x27)\x20\xf2\x5f', bytes(prog)), 'scene %d: a wait looks like a fade call' % n
+        for m in list(re.finditer(rb'\x20(\xef\x4a|\x37\x4b|\xa7\x4a)', bytes(prog[:0x2000]))):   # palette fades -> wrap2
+            i = m.start(); k = m[1]                             # how the engine tells them apart (fsite):
+            assert prog[i - 3:i] == b'\x8d\xd9\x27' if k == b'\xa7\x4a' else prog[i - 2:i] == b'\x85\xcd', 'scene %d: fade call at +%X' % (n, i)
+            assert k == b'\xa7\x4a' or (prog[i - 4:i - 2] == b'\xa9\x4a') == (k == b'\xef\x4a'), 'scene %d: fade at +%X' % (n, i)
+            prog[i:i + 3] = b'\x20\xf2\x5f'
         if n == 30:                                             # print at $7B07 -> wrap2
             assert prog[0x1B07:0x1B0A] == b'\x20\x90\x53' and prog[0x1B42:0x1B44] == b'@B', 'intro print call'
             prog[0x1B07:0x1B0A] = b'\x20\xf2\x5f'

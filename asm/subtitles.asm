@@ -19,7 +19,8 @@
 ; Scene block at $9000 (built by tools/subs.py):
 ;   +0..2  voice MSF (as in $2730..$2732)      +3 number of events
 ;   +4,+5  address of the event table          +6.. blocks: 4 bytes each (VRAM addr lo/hi, SAT pattern lo/hi);
-;                                                  block 0 = all black, used by columns without text
+;                                                  block 0 is not used (columns without text):
+;                                                  its first byte = voice track number (BCD)
 ;   event (14 bytes): start frame (2), end frame (2), draw-command address (2), block index per column (8)
 ;   draw commands: row, byte column, length, chars ... ; $FF ends
 
@@ -87,6 +88,18 @@ m03:    CMP #$75
         BRA mout
 m02:    LDA state
         BEQ mgo                 ; fresh: init (called by stubLoad)
+        LDA $2107,X             ; from the patched delay wait of a palette fade ($4Axx/$4Bxx)?
+        AND #$FE
+        CMP #$4A
+        BEQ mfade
+        JSR fsite               ; from a rerouted palette fade call?
+        BCC m04
+        JMP fcall
+mfade:  JSR textpal             ; the fade has just written its step: put the text colours back
+        JSR $E07B
+        STZ satf
+        BRA mgo
+m04:
         LDA VREG
         CMP #$13
         BEQ msat
@@ -101,7 +114,11 @@ msat:   LDA #1
         LDA #2                  ; select the VRAM data register (as our uploads do), so that the next entry
         STA VREG                ; from a vsync wait is never taken for one after the sprite-table copy
         STA $0000
-mgo:    LDX #0
+mgo:    JSR zsave
+mout:   PLY
+        PLX
+        RTS
+zsave:  LDX #0                  ; init/tick with the zero-page temporaries saved
 sv:     LDA P,X
         PHA
         INX
@@ -119,9 +136,145 @@ rs:     PLA
         STA P,X
         DEX
         BPL rs
-mout:   PLY
-        PLX
         RTS
+; Palette fades. The resident routines $4AEF (to one colour), $4B37 and $4AA7 (to a palette) take 1-2 s and wait for
+; frames themselves, so without help no card could appear or change in them, and the text would fade with the
+; picture. The scene's JSR to them is rerouted to wrap2 (tools/subs.py). fcall then lets the return path of wrap2
+; "return" into the fade routine, and that one into wrap2 again: the second call with the same return address is the end
+; of the fade. Only in between, the routine's delay wait (JSR $E07B) is patched to JSR wrap2.
+; fsite: C=1 if the caller is such a JSR: the bytes before it are STA $CD (fk = 0 if the palette is one of the
+; resident one-colour ones at $4Axx, else 1) or STA $27D9 (fk = 2). X = stack pointer as in main.
+fsite:  SEC
+        LDA $2106,X
+        SBC #5
+        STA fs1+1
+        STA fs2+1
+        STA fs3+1
+        LDA $2107,X
+        SBC #0
+        STA fs1+2
+        STA fs2+2
+        STA fs3+2
+        LDY #1
+fs1:    LDA $6000,Y             ; STA $CD = 85 CD, STA $27D9 = 8D D9 27
+        CMP #$85
+        BEQ fs4
+        CMP #$D9
+        BNE fsn
+        CLY
+fs2:    LDA $6000,Y
+        CMP #$8D
+        BNE fsn
+        LDA #2
+        BRA fsy
+fs4:    INY
+fs3:    LDA $6000,Y
+        CMP #$CD
+        BNE fsn
+        LDA $20CD
+        CMP #$4A
+        BEQ fs5
+        LDA #1
+        BRA fsy
+fs5:    CLA
+fsy:    STA fk
+        SEC
+        RTS
+fsn:    CLC
+        RTS
+
+fcall:  LDA fading
+        BNE fend
+        INC fading              ; start
+        LDA state
+        CMP #2
+        BNE fc1
+        LDA #$F2                ; wrap2
+        LDY #$5F
+        JSR fpatch
+        LDA #8                  ; the new picture may have overwritten the text: upload all of it now
+        STA rcmax
+        JSR zsave
+        LDA #2
+        STA rcmax
+fc1:    PLY                     ; insert the two return addresses below MPR4
+        STY ft
+        PLX
+        PLA
+        STA ft+1
+        PLA
+        STA ft+2
+        PLA
+        STA ft+3
+        LDA #$5F                ; wrap2-1
+        PHA
+        LDA #$F1
+        PHA
+        LDY fk
+        LDA frh,Y
+        PHA
+        LDA frl,Y
+        PHA
+        LDA ft+3
+        PHA
+        LDA ft+2
+        PHA
+        LDA ft+1
+        PHA
+        LDY ft
+        RTS
+frl:    .db $EE,$36,$A6         ; routine-1
+frh:    .db $4A,$4B,$4A
+fend:   STZ fading
+        LDA #$7B                ; the BIOS wait again
+        LDY #$E0
+        JSR fpatch
+        LDA fk                  ; faded to one colour: the text too (new graphics may be loaded over it next)
+        BNE fe1
+        LDA $2A66               ; sprite palettes included?
+        AND #2
+        BEQ fe1
+        LDA shown
+        BEQ fe1
+        LDA #$F1
+        STA $0402
+        LDA #$01
+        STA $0403
+        LDY #2
+fe2:    LDA ($CC),Y
+        STA $0404
+        INY
+        LDA ($CC),Y
+        STA $0405
+        INY
+        CPY #6
+        BNE fe2
+fe1:    JMP mout
+fpatch: STA $4B26               ; in $4AEF
+        STY $4B27
+        STA $4B6E               ; in $4B37
+        STY $4B6F
+        STA $4ADE               ; in $4AA7
+        STY $4ADF
+        RTS
+textpal: LDA shown
+        BEQ tp1
+setpal: LDA #$F1                ; sprite palette 15: colour 1 black, colour 2 white
+        STA $0402
+        LDA #$01
+        STA $0403
+        STZ $0404
+        STZ $0405
+        LDA #$FF
+        STA $0404
+        LDA #$01
+        STA $0405
+tp1:    RTS
+fading: .db 0
+fk:     .db 0
+ft:     .db 0,0,0,0
+rcmax:  .db 2                   ; text columns uploaded per frame
+
 ; The intro is skipped with RUN by its main loop (after the wait at $6408: LDA $222D / AND #8 at $6415,
 ; ignored in phase $2741 = 8) with a CD_PAUSE, not a CD_PLAY. Stop here, in the same frame: otherwise the last
 ; sprite-table update (with the card) stays on screen, as the next screen never copies its sprite table again.
@@ -240,6 +393,109 @@ notf:   LDA #3
         STA state
         RTS
 
+; ---------------------------------------------------------------- CD position
+; The clock starts at the CD_PLAY call, but the voice only starts when the drive has found the track (a different
+; delay on every drive), and long loads can lose vsyncs. So set the clock to the position the drive reports:
+; BIOS $E01E reads the sub-code Q (10 bytes, BCD: status, control, track, index, M S F in the track, M S F).
+; elapsed frames = (M*60 + S)*60 + F*4/5. Asked every 10 frames until the voice plays, then every second and after every stall.
+; Ignored while the drive reports another track or position 0:00:00 (still seeking).
+resync: LDA CLK
+        STA rslast
+        LDA #10
+        STA rsint
+        TII $20F8,rssv,8        ; the scene's own BIOS parameters
+        LDA #<qbuf
+        STA $FA
+        LDA #>qbuf
+        STA $FB
+        JSR $E01E
+        TII rssv,$20F8,8
+        LDA qbuf+2
+        CMP SD+6                ; voice track number (BCD)
+        BNE rsx
+        LDA qbuf+3              ; index 0 = pregap (counts down)
+        BEQ rsx
+        LDA qbuf+4
+        ORA qbuf+5
+        ORA qbuf+6
+        BEQ rsx
+        LDA qbuf+4              ; Q = M*60 + S
+        JSR bcd
+        STA Q
+        STZ Q+1
+        JSR x60
+        LDA qbuf+5
+        JSR bcd
+        CLC
+        ADC Q
+        STA Q
+        BCC rs1
+        INC Q+1
+rs1:    JSR x60                 ; Q = seconds * 60
+        LDA qbuf+6
+        JSR bcd                 ; F*4/5 = F - (F+4)/5, F < 75
+        TAY
+        CLX
+        CLC
+        ADC #4
+rs2:    CMP #5
+        BCC rs3
+        SBC #5
+        INX
+        BRA rs2
+rs3:    STX tmp
+        TYA
+        SEC
+        SBC tmp
+        CLC
+        ADC Q
+        STA elo
+        LDA Q+1
+        ADC #0
+        STA ehi
+        LDA CLK
+        STA last
+        LDA #60
+        STA rsint
+rsx:    RTS
+bcd:    PHA                     ; A = binary value of BCD A (uses T)
+        AND #$F0
+        LSR A                   ; tens*8
+        STA T
+        LSR A
+        LSR A                   ; tens*2
+        CLC
+        ADC T
+        STA T
+        PLA
+        AND #$0F
+        CLC
+        ADC T
+        RTS
+x60:    LDA Q                   ; Q = Q*60 = (Q*16 - Q)*4 (uses D)
+        STA D
+        LDA Q+1
+        STA D+1
+        LDX #4
+        BSR xsh
+        LDA Q
+        SEC
+        SBC D
+        STA Q
+        LDA Q+1
+        SBC D+1
+        STA Q+1
+        LDX #2
+xsh:    ASL Q
+        ROL Q+1
+        DEX
+        BNE xsh
+        RTS
+rslast: .db 0
+rsint:  .db 0
+rssv:   .db 0,0,0,0,0,0,0,0
+qbuf:   .db 0,0,0,0,0,0,0,0,0,0
+
 ; ---------------------------------------------------------------- tick
 msfeq:  LDA MSFV                ; Z=1 if the last CD_PLAY was our voice track
         CMP SD
@@ -262,6 +518,10 @@ tick:   LDA state
         STZ ehi
         STZ evi
         STZ shown
+        LDA CLK
+        STA rslast
+        LDA #10                 ; first position check after 10 frames
+        STA rsint
         LDA #2
         STA state
 tx:     RTS
@@ -276,11 +536,20 @@ r1:     LDA CLK
         SEC
         SBC last
         STX last
-        CLC
+        CMP #8                  ; not called for 8 frames or more: vsyncs may be lost, so ask the drive now
+        BCC r3
+        STZ rsint
+r3:     CLC
         ADC elo
         STA elo
-        BCC ev
+        BCC r2
         INC ehi
+r2:     LDA CLK
+        SEC
+        SBC rslast
+        CMP rsint
+        BCC ev
+        JSR resync
 ev:     LDA evi
         CMP SD+3
         BCS tx
@@ -317,7 +586,7 @@ dr:     JSR render
         LDA #1
         STA shown
         ; fall through
-refresh: LDA #2                 ; re-upload two text columns per frame, in turn (the game may overwrite
+refresh: LDA rcmax              ; re-upload two text columns per frame, in turn (the game may overwrite
         STA rcnt                ; "free" blocks with its own data)
 rf0:    LDX #8
 rf1:    LDA rcol                ; next column that holds text
@@ -342,16 +611,7 @@ rf2:    ASL A
         BNE rf0
 putsat: LDA satf                ; entered from a vsync wait (satf 0): leave the VCE alone - the game often
         BEQ pal1                ; sets the palette address before the wait and uploads colours right after
-        LDA #$F1                ; sprite palette 15: colour 1 black, colour 2 white
-        STA $0402
-        LDA #$01
-        STA $0403
-        STZ $0404
-        STZ $0405
-        LDA #$FF
-        STA $0404
-        LDA #$01
-        STA $0405
+        JSR setpal
 pal1:   ; find the game's black border sprite (pattern $3D0) to copy its attributes for column fills
         STZ mfound
         JSR g0

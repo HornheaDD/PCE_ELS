@@ -77,6 +77,11 @@ copies (signature `b7d8adb320202020dac4d7b08d202020`). 76 names, then weapons at
 
 Work RAM at 0x25B, VRAM at 0x2689, super-RAM banks `$68–$7F` at 0x12A45, CD-RAM `$80–$87` at 0x242A87.
 
+## Stage select
+
+The original game has a hidden stage select (resident `$59DD`): on the BACK UP RAM LOAD screen hold SELECT while
+confirming a save with I (or leaving with II, which starts without a save). Up/Down pick stage 1-29, I starts it.
+
 ## Cutscene subtitles
 
 The voiced scenes (intro = load-table entry 30, pre-mission scenes = entries 32-61) and the ending (entry 62,
@@ -99,7 +104,9 @@ first; track 13 is the post-scene music). Pictures are BG in a 128x32 BAT; the l
   engine is loaded.
 - **init** identifies the scene by a rotate-add hash of `$6000-$603F` and reads its subtitle block to `$9000`
   (CD_READ local mode: length in bytes). **tick** starts the clock when `$2730` = the scene's voice MSF, counts
-  frames with the BIOS vsync counter `$2241`, renders a card (8x12 font, up to 2 lines) into 32x32 sprite
+  frames with the BIOS vsync counter `$2241`, sets the clock to the CD position the drive reports (`resync`: BIOS
+  `$E01E` = sub-code Q; every 10 frames until the voice track plays, then every second and after every stall of 8+ frames - the voice starts only after the
+  drive's seek, 1.2-1.4 s after CD_PLAY in ares, so a clock that just starts at CD_PLAY runs that much early), renders a card (8x12 font, up to 2 lines) into 32x32 sprite
   patterns, and while a card is up rewrites the whole VRAM sprite table: text sprites first, black fills
   (the game's border pattern) for the other band columns, then the game's entries (minus everything with its
   top inside the band: the bottom border, the title screen's copyright line). One text column is re-uploaded
@@ -117,6 +124,13 @@ first; track 13 is the post-scene music). Pictures are BG in a 128x32 BAT; the l
   limits the line width to 4k characters (max 28); lines shift off-centre to fit the free columns if needed.
   Long lines are split into cards by a best-split search (even lengths, breaks at punctuation, no tiny cards);
   `~` in the English is a space that never breaks.
+- Palette fades (resident `$4AEF`, `$4B37`, `$4AA7`, 1-2 s each) wait for frames themselves. The scenes' calls to them are
+  rerouted to `wrap2` as well; the engine starts the fade itself, patches that routine's delay wait only while
+  the fade runs (cards can change during it) and rewrites the text colours after each step, so the text does not fade with the
+  picture. At the end of a fade to one colour the text takes that colour, because new graphics may be loaded next.
+- Line times are the measured start and end of each phrase in the voice track (loudness of the Demucs-separated voice,
+  10 ms steps; Whisper's own word times are about 0.3 s early). `tools/subs.py` shows a card 0.05 s before its
+  start and keeps it for 0.3 s after its end, or as long as reading needs, but never into the next line.
 - `translation/subtitles.txt` holds the timed lines (Whisper large-v3 transcripts of the voice tracks,
   corrected and translated; the song's vocals were first separated from the music with Demucs `htdemucs`,
   Whisper finds almost nothing in the full mix); `tools/subs.py` wraps them into cards and builds everything.
